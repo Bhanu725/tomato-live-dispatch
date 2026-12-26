@@ -71,7 +71,13 @@ export async function processOrder(id: string) {
         [candidates, id],
       )
     ).rows[0];
-    if (!rider) return schedule(c, id, new Date(Date.now() + 2000));
+    if (!rider) {
+      await schedule(c, id, new Date(Date.now() + 2000));
+      await c.query("update outbox set no_candidate=true where order_id=$1", [
+        id,
+      ]);
+      return;
+    }
     const offer = await c.query(
       "insert into offers(order_id,rider_id,expires_at) values($1,$2,clock_timestamp()+$3*interval '1 second') returning expires_at",
       [id, rider.id, env.OFFER_TIMEOUT_SECONDS],

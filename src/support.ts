@@ -14,7 +14,7 @@ export function classify(o: Facts) {
   if (!o.rider_id && o.status === "READY")
     return o.offer_timeout
       ? "OFFER_TIMEOUT"
-      : o.dispatch_status === "SEARCHING" && minutes > 0.1
+      : o.dispatch_status === "SEARCHING" && o.no_candidate
         ? "RIDER_UNAVAILABLE"
         : "UNKNOWN";
   if (o.rider_id && o.lat === undefined) return "RIDER_OFFLINE";

@@ -174,11 +174,17 @@ export function km(a: Point, b: Point) {
 export async function snapshot(u: User, id: string) {
   const o = (
     await db.query<
-      Order & { location: Point; pending: boolean; timeout: boolean }
+      Order & {
+        location: Point;
+        pending: boolean;
+        timeout: boolean;
+        no_candidate: boolean;
+      }
     >(
       `select o.*,a.location,
 exists(select from offers where order_id=o.id and state='PENDING' and expires_at>now()) pending,
-exists(select from offers where order_id=o.id and state='EXPIRED') timeout
+exists(select from offers where order_id=o.id and state='EXPIRED') timeout,
+exists(select from outbox where order_id=o.id and no_candidate) no_candidate
 from orders o join actors a on restaurant_id=a.id where o.id=$1`,
       [id],
     )
@@ -235,5 +241,6 @@ from orders o join actors a on restaurant_id=a.id where o.id=$1`,
     updated_at: o.updated_at.toISOString(),
     timestamp: new Date().toISOString(),
     offer_timeout: o.timeout,
+    no_candidate: o.no_candidate,
   };
 }

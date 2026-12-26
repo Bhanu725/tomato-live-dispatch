@@ -9,17 +9,17 @@ import {
   inbox,
   take,
   until,
-  near,
 } from "./client";
 import assert from "node:assert/strict";
 async function smoke() {
+  const near = { lat: 20 + Math.random() * 5, lng: 78 + Math.random() * 3 };
   for (const path of ["/ready", "/docs", "/openapi.json"])
     assert((await fetch(base + path)).ok);
   const {
     riders: [r],
     restaurants: [k],
     customers: [c, d],
-  } = await batch(1);
+  } = await batch(1, 1, 2, 1, near);
   const { id } = await checkout(c, k);
   await api("orders/" + id, d, undefined, 403);
   await api("orders/" + id, { ...c, token: "bad" }, undefined, 401);
@@ -28,7 +28,7 @@ async function smoke() {
   await payment(id, 500, undefined, 0, 401, "forged");
   await payment(id);
   await move(id, k, "ACCEPTED");
-  await gps(r);
+  await gps(r, near);
   await move(id, k, "READY");
   const offer = await until(async () =>
     (await inbox(r)).find((o) => o.order_id === id),

@@ -19,7 +19,8 @@ import {
 import { db, redis } from "../src/db";
 import { env } from "../src/config";
 import { processOrder } from "../src/dispatch";
-import { token } from "../src/auth";
+import { token, authenticate } from "../src/auth";
+import { support } from "../src/support";
 assert.equal(base, "http://127.0.0.1:" + env.PORT);
 assert.equal(env.OFFER_TIMEOUT_SECONDS, 30);
 const start = (name: string) =>
@@ -65,6 +66,42 @@ async function run() {
   );
   const id = orders[0].id;
   assert(orders.every((o) => o.id === id));
+  const originalFetch = global.fetch,
+    originalKey = env.OPENAI_API_KEY;
+  try {
+    env.OPENAI_API_KEY = "fixture";
+    for (const requested of [id, randomUUID()]) {
+      global.fetch = async () =>
+        Response.json({
+          choices: [
+            {
+              message: {
+                tool_calls: [
+                  {
+                    function: {
+                      name: "classify_delay",
+                      arguments: JSON.stringify({ order_id: requested }),
+                    },
+                  },
+                ],
+              },
+            },
+          ],
+        });
+      const reply = await support(authenticate("Bearer " + c.token), {
+        order_id: id,
+        question: "Why late?",
+      });
+      assert.equal(reply.delay_reason, "PAYMENT_PENDING");
+      assert.equal(
+        reply.mode,
+        requested === id ? "llm_tool_call" : "deterministic_fallback",
+      );
+    }
+  } finally {
+    global.fetch = originalFetch;
+    env.OPENAI_API_KEY = originalKey;
+  }
   await checkout(c, k, key, 501, 409);
   await api("orders/" + id + "/track", other, undefined, 403);
   await api("support/ask", other, { order_id: id, question: "ETA?" }, 403);

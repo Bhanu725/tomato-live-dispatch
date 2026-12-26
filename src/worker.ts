@@ -17,7 +17,10 @@ async function pump() {
   try {
     if (round++ % 40 === 0)
       await db.query(
-        `insert into outbox(order_id,due) select id,now() from orders where status='READY' and rider_id is null on conflict do nothing`,
+        `insert into outbox(order_id,due)
+         select id,now() from orders o where status='READY' and rider_id is null
+         and not exists(select from outbox where order_id=o.id)
+         for update of o skip locked on conflict do nothing`,
       );
     // Retain the row until assignment/cancellation. A lost Redis job becomes publishable again.
     const { rows } = await db.query(

@@ -1,0 +1,39 @@
+name: backend
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 3s --health-retries 20
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: |
+          cp .env.example .env
+          echo "JWT_SECRET=$(openssl rand -hex 32)" >> .env
+          echo "PAYMENT_WEBHOOK_SECRET=$(openssl rand -hex 32)" >> .env
+          echo ENABLE_EVAL_HOOKS=true >> .env
+          npm run build
+          npm run migrate
+          npm test
+          npm run test:integration
+          node dist/src/api.js &
+          node dist/src/worker.js &
+          curl --retry 10 --retry-connrefused -fsS http://localhost:3000/ready
+          npm run smoke
+      - run: docker build -t tomato-live .

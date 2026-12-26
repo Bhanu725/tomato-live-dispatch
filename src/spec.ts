@@ -21,6 +21,7 @@ const order = z.object({
   updated_at: s,
   timestamp: s,
   offer_timeout: z.boolean(),
+  no_candidate: z.boolean(),
 });
 const paths: Record<string, unknown> = {};
 const uuid = "00000000-0000-4000-8000-000000000001",

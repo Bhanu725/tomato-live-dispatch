@@ -74,7 +74,7 @@ export async function lock(c: PoolClient, id: string) {
 }
 export async function schedule(c: PoolClient, id: string, due?: Date) {
   await c.query(
-    "insert into outbox(order_id,due) values($1,coalesce($2,clock_timestamp())) on conflict(order_id) do update set event_id=excluded.event_id,due=excluded.due,publish_at=now()",
+    "insert into outbox(order_id,due) values($1,coalesce($2,clock_timestamp())) on conflict(order_id) do update set event_id=excluded.event_id,due=excluded.due,publish_at=now(),no_candidate=false",
     [id, due],
   );
 }

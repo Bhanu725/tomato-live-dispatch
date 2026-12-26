@@ -27,4 +27,5 @@ CREATE INDEX IF NOT EXISTS deadlines ON offers(expires_at) WHERE state='PENDING'
 CREATE INDEX IF NOT EXISTS history ON offers(order_id,expires_at desc);
 CREATE TABLE IF NOT EXISTS outbox(order_id uuid primary key references orders,event_id uuid default gen_random_uuid(),due timestamptz not null,publish_at timestamptz default now());
 CREATE INDEX IF NOT EXISTS unpublished ON outbox(publish_at);
+ALTER TABLE outbox ADD COLUMN IF NOT EXISTS no_candidate boolean NOT NULL DEFAULT false;
 COMMIT;
