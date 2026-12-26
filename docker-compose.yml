@@ -1,0 +1,42 @@
+x-service: &service
+  build: .
+  restart: unless-stopped
+  env_file: .env
+  environment:
+    DATABASE_URL: postgres://postgres:local@postgres:5432/postgres
+    REDIS_URL: redis://redis:6379
+    PORT: 3000
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: local
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["pg:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD","pg_isready","-U","postgres"]
+      interval: 3s
+      retries: 20
+  redis:
+    image: redis:7
+    command: redis-server --appendonly yes --maxmemory-policy noeviction
+    ports: ["127.0.0.1:6379:6379"]
+    volumes: ["cache:/data"]
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 3s
+      retries: 20
+  api:
+    <<: *service
+    ports: ["3000:3000"]
+  worker:
+    <<: *service
+    command: ["sh","-c","node dist/src/migrate.js && exec node dist/src/worker.js"]
+volumes:
+  pg:
+  cache:

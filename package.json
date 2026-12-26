@@ -10,7 +10,7 @@
     "start:worker": "node dist/src/worker.js",
     "typecheck": "tsc --noEmit",
     "test": "vitest run tests/unit.test.ts",
-    "test:integration": "tsx tests/integration.ts",
+    "test:integration": "npm run build && node dist/tests/integration.js",
     "test:e2e": "npm run smoke",
     "simulate": "tsx scripts/simulator.ts",
     "smoke": "tsx scripts/smoke.ts",
