@@ -68,6 +68,10 @@ The simulator uses 100 riders, 200 orders, 10 restaurants, 200 customers and cap
 
 ## Configuration and public deployment
 
+[Open the Render Blueprint](https://render.com/deploy?repo=https://github.com/Bhanu725/tomato-live-dispatch) for the competition environment. Review the paid resource estimates before applying. The template provisions a web service, background worker, private Postgres and private Key Value with no eviction in Singapore. It enables public evaluation hooks. Enter PAYMENT_WEBHOOK_SECRET from the challenge and OPENAI_API_KEY privately in the dashboard. The worker gets independent unused signing keys because only the API handles HTTP. Automatic deploys are disabled. Deploy both services manually on changes.
+
+After both services start, set BASE_URL to the public HTTPS origin, export the same PAYMENT_WEBHOOK_SECRET in a private shell and run `REQUIRE_LLM=true npm run smoke`. This mode requires HTTPS and the live provider tool path. It creates test records and sends one support question. Check the final order and verify that fresh GPS events reach the browser through the proxy.
+
 - DATABASE_URL and REDIS_URL must be reachable by both processes. Use dedicated private services, TLS where supported, Redis 7+ with noeviction and persistence, PostgreSQL 17+ with backups. Configure PORT on the web service.
 - JWT_SECRET needs at least 32 characters. Generate a random secret. PAYMENT_WEBHOOK_SECRET must match the sender. For evaluation set the exact organizer-provided mock value privately on the host and smoke client. Anyone who knows this value can sign events.
 - ENABLE_EVAL_HOOKS defaults to false. Set true only on the competition deployment. OFFER_TIMEOUT_SECONDS=30, RIDER_OFFLINE_SECONDS=60 and DISPATCH_RADIUS_KM=5.

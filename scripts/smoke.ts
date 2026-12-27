@@ -12,6 +12,9 @@ import {
 } from "./client";
 import assert from "node:assert/strict";
 async function smoke() {
+  if (process.env.REQUIRE_LLM === "true") {
+    assert.equal(new URL(base).protocol, "https:", "Live checks require HTTPS");
+  }
   const near = { lat: 20 + Math.random() * 5, lng: 78 + Math.random() * 3 };
   for (const path of ["/ready", "/docs", "/openapi.json"])
     assert((await fetch(base + path)).ok);
@@ -75,6 +78,9 @@ async function smoke() {
   });
   assert.equal(answer.status, "DELIVERED");
   assert.equal(answer.eta_minutes, 0);
+  if (process.env.REQUIRE_LLM === "true") {
+    assert.equal(answer.mode, "llm_tool_call", "Live provider verification failed");
+  }
   console.log("Smoke passed", id, answer.mode);
 }
 void smoke();

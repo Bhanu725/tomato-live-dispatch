@@ -9,6 +9,7 @@
 - Redis GEO and 60-second GPS expiry, PostgreSQL reservations, BullMQ dispatch, delayed timeouts and reconciliation.
 - Customer SSE, ETA, support tools, delay classification and clearly marked fallback.
 - Swagger, OpenAPI, seed, payment client, simulator, unit, integration, smoke, Docker and CI files.
+- Render Blueprint validated against the provider JSON schema. Strict live smoke mode requires HTTPS and a successful provider tool call. No resources provisioned.
 - Public GitHub repository created after the competition opening date. GitHub reported Bhanu725 as sole contributor and collaborator.
 
 ## Submission blockers

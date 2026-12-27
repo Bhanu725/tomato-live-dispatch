@@ -1,0 +1,62 @@
+services:
+  - type: web
+    name: tomato-live-api
+    runtime: docker
+    region: singapore
+    plan: starter
+    healthCheckPath: /ready
+    autoDeploy: false
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: tomato-postgres
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: tomato-redis
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: PAYMENT_WEBHOOK_SECRET
+        sync: false
+      - key: ENABLE_EVAL_HOOKS
+        value: "true"
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-4o-mini
+  - type: worker
+    name: tomato-live-worker
+    runtime: docker
+    region: singapore
+    plan: starter
+    autoDeploy: false
+    dockerCommand: sh -c "node dist/src/migrate.js && exec node dist/src/worker.js"
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: tomato-postgres
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: tomato-redis
+          property: connectionString
+      # The shared config validates these even though the worker never handles HTTP.
+      - key: JWT_SECRET
+        generateValue: true
+      - key: PAYMENT_WEBHOOK_SECRET
+        generateValue: true
+  - type: keyvalue
+    name: tomato-redis
+    region: singapore
+    plan: starter
+    ipAllowList: []
+    maxmemoryPolicy: noeviction
+databases:
+  - name: tomato-postgres
+    region: singapore
+    plan: basic-256mb
+    postgresMajorVersion: "17"
+    ipAllowList: []
